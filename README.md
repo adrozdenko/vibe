@@ -49,7 +49,7 @@ Install this repository into the project. Before cloning from a GitHub URL, ask 
   - whether deployment is needed now, and if yes, the production domains/URLs and release targets.
 - After the user answers, record durable project choices in the relevant README sections before feature work: project name/slug, active surfaces, deferred surfaces, validation scope, and what deployment/release work is in or out of scope. Once setup is complete, remove the marked `Bootstrap-Only Instructions` blocks from `AGENTS.md` and `CLAUDE.md`.
 - If only the web app is active, keep mobile deferred on the default branch: do not run Expo/EAS/Maestro setup and do not add mobile features. When the user later asks for mobile, switch to the `mobile` branch first.
-- If only the mobile app is active, keep web and landing intact but deferred: do not add browser-only features or Playwright flows unless they support the active mobile/backend work, and add or update a short deferred-surface note in `web/README.md` or `landing/README.md` as relevant. When the user later asks for web, remove or rewrite that note, then set up and validate web normally.
+- If only the mobile app is active, keep web and landing intact but deferred: do not add browser-only features or agent-browser flows unless they support the active mobile/backend work, and add or update a short deferred-surface note in `web/README.md` or `landing/README.md` as relevant. When the user later asks for web, remove or rewrite that note, then set up and validate web normally.
 - On the `mobile` branch, keep template-level Expo/EAS config universal. Do not commit an `expo.owner` or `extra.eas.projectId` to the template. In an installed project, write `expo.owner` and run EAS project init only after the user selects the real Expo personal account or organization that should own the app.
 - On the `mobile` branch, use an installed Expo development build for Maestro E2E, not Expo Go. Follow that branch's mobile README before running mobile flows.
 - Prefer README-level deferred-surface notes over source-code comments. Add code comments only when a dormant code path would otherwise mislead future work.
@@ -147,7 +147,7 @@ Create `web/.env` when the browser client should use a non-default API URL:
 VITE_API_URL=http://localhost:3000
 ```
 
-Test runners use the separate Docker Compose `postgres_test` service and the `TEST_DATABASE_URL` shape from `.env.example`/`backend/.env.example`. Web Playwright E2E starts `postgres_test`, applies migrations to `web_app_demo_test`, runs the browser flow, and tears down its test database volume by default.
+Test runners use the separate Docker Compose `postgres_test` service and the `TEST_DATABASE_URL` shape from `.env.example`/`backend/.env.example`. Web E2E starts `postgres_test`, applies migrations to `web_app_demo_test`, runs the browser flow via agent-browser, and tears down its test database volume by default.
 
 ## Workspace Commands
 
@@ -163,7 +163,7 @@ Test runners use the separate Docker Compose `postgres_test` service and the `TE
 - `bun run test:backend:integration` - run DB-backed auth tests through `postgres_test`.
 - `bun run test:web` - run web client tests.
 - `bun run deploy:do:specs` - safely generate concrete DigitalOcean specs under `.scratch/deploy`.
-- `bun run e2e:web` - run the Playwright auth smoke test through backend + Vite.
+- `bun run e2e:web` - run the agent-browser auth E2E test through backend + Vite.
 - `bun run --cwd backend prisma:migrate` - create/apply a Prisma migration in development.
 - `bun run --cwd backend prisma:deploy` - apply existing Prisma migrations on a server.
 
@@ -173,7 +173,7 @@ Test runners use the separate Docker Compose `postgres_test` service and the `TE
 - [docs/LOCAL_DATABASE.md](docs/LOCAL_DATABASE.md) - Docker Compose PostgreSQL setup and reset workflow.
 - [docs/STORAGE.md](docs/STORAGE.md) - DigitalOcean Spaces, CDN, uploads, and image/media storage rules.
 - [docs/YANDEX_CLOUD.md](docs/YANDEX_CLOUD.md) - optional Yandex Cloud deployment path when explicitly selected.
-- [web/README.md](web/README.md) - browser client setup, env, and Playwright smoke.
+- [web/README.md](web/README.md) - browser client setup, env, and agent-browser E2E.
 - [mobile/README.md](mobile/README.md) - pointer to the full mobile template branch.
 - [landing/README.md](landing/README.md) - Astro landing commands and publishing model.
 - [packages/contracts/README.md](packages/contracts/README.md) - shared schema and DTO rules.
@@ -198,7 +198,7 @@ For framework, API, deployment, or testing questions, consult the current upstre
 - Validation and contracts: [Zod docs](https://zod.dev/)
 - JWT library: [jose documentation](https://github.com/panva/jose)
 - Web stack: [React docs](https://react.dev/reference/react), [Vite guide](https://vite.dev/guide/), [TanStack Query](https://tanstack.com/query/latest/docs/framework/react/overview), [TanStack Form](https://tanstack.com/form/latest/docs/framework/react/quick-start), and [TanStack Router](https://tanstack.com/router/latest/docs/overview)
-- Testing: [Playwright docs](https://playwright.dev/docs/intro)
+- E2E browser automation: [agent-browser docs](https://agent-browser.dev)
 - Landing: [Astro docs](https://docs.astro.build/en/getting-started/)
 - Local infrastructure: [Docker Compose docs](https://docs.docker.com/compose/) and [PostgreSQL Docker Official Image](https://hub.docker.com/_/postgres)
 - Deployment and storage: [DigitalOcean App Platform](https://docs.digitalocean.com/products/app-platform/), [DigitalOcean App specs](https://docs.digitalocean.com/products/app-platform/reference/app-spec/), [DigitalOcean Static Sites](https://docs.digitalocean.com/products/app-platform/how-to/manage-static-sites/), [DigitalOcean Managed Databases in App Platform](https://docs.digitalocean.com/products/app-platform/how-to/manage-databases/), [DigitalOcean Valkey](https://docs.digitalocean.com/products/databases/valkey/), [DigitalOcean Dockerfile builds](https://docs.digitalocean.com/products/app-platform/reference/dockerfile/), [DigitalOcean Bun buildpack](https://docs.digitalocean.com/products/app-platform/reference/buildpacks/bun/), [doctl](https://docs.digitalocean.com/reference/doctl/), [doctl apps spec validate](https://docs.digitalocean.com/reference/doctl/reference/apps/spec/validate/), [DigitalOcean Container Registry](https://docs.digitalocean.com/products/container-registry/), [DigitalOcean Spaces](https://docs.digitalocean.com/products/spaces/), [DigitalOcean Spaces CDN](https://docs.digitalocean.com/products/spaces/how-to/enable-cdn/), and [external CDN in front of App Platform](https://docs.digitalocean.com/products/app-platform/how-to/configure-external-cdn/)

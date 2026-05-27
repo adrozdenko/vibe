@@ -6,7 +6,7 @@ The goal of this template's tests is to show future agents where behavior should
 
 - Contracts/unit: shared Zod schema matrices, env parsing, JWTs, password hashing, client API refresh/retry behavior, and token cleanup.
 - Backend integration: refresh-token rotation, auth guards, duplicate registration, concurrency, and stable error shapes through real routes and PostgreSQL.
-- Web Playwright: valuable browser flows through a real backend and Vite UI.
+- Web agent-browser E2E: valuable browser flows through a real backend and Vite UI.
 - Mobile Maestro: lives on the `mobile` branch with the runnable Expo app.
 
 Client E2E should cover valuable user journeys, including non-happy-path states that protect real product behavior, when they can stay stable. Important edge cases must be covered at some automated level; choosing integration, contract, or unit coverage instead of E2E is not permission to skip them. Negative validation matrices, combinatorial edge cases, concurrency, and pure rules belong in unit/integration tests.
@@ -21,7 +21,7 @@ Default to the highest useful behavioral boundary:
 
 For TDD-first work, list the expected behavior and important edge cases before implementation, then write the first failing test at the boundary that best catches the regression. Important edge cases include validation boundaries, permission failures, expired sessions, empty data, duplicate or conflicting writes, retry/recovery paths, and persistence after refresh or restart.
 
-Do not add E2E coverage just because a branch exists. Add it when it prevents a plausible product regression and can stay stable through explicit setup, stable selectors/test IDs, isolated test data, and deterministic assertions. Do not skip important edge cases just because they are not E2E-worthy; cover them through integration, contract, or unit tests. Keep exhaustive validation matrices and combinatorial edge cases out of E2E.
+Do not add E2E coverage just because a branch exists. Add it when it prevents a plausible product regression and can stay stable through explicit setup, stable accessibility labels/refs, isolated test data, and deterministic assertions. Do not skip important edge cases just because they are not E2E-worthy; cover them through integration, contract, or unit tests. Keep exhaustive validation matrices and combinatorial edge cases out of E2E.
 
 ## Backend
 
@@ -47,11 +47,11 @@ The integration and Docker smoke runners refuse database names that do not end w
 
 The Docker smoke test builds the backend image, starts it against `postgres_test`, waits for `/health`, and removes only the smoke container it created.
 
-`.github/workflows/ci.yml` runs typecheck, contract tests, web client tests, backend tests, and the web Playwright smoke flow on pushes to `main` and pull requests.
+`.github/workflows/ci.yml` runs typecheck, contract tests, web client tests, backend tests, and the web E2E smoke flow on pushes to `main` and pull requests.
 
 ## Web E2E
 
-Playwright is configured in `web/playwright.config.ts`.
+E2E uses [agent-browser](https://agent-browser.dev) — a Rust CLI that drives Chrome via the accessibility tree, producing compact ref-based snapshots ideal for programmatic and AI-agent use.
 
 First-time setup:
 
@@ -59,7 +59,7 @@ First-time setup:
 docker compose version
 docker info
 cp backend/.env.example backend/.env
-bun run --cwd web e2e:install
+bun run --cwd web e2e:install   # downloads Chrome via agent-browser
 bun run e2e:web
 ```
 
@@ -74,7 +74,7 @@ The web E2E flow:
 - starts the backend on `E2E_BACKEND_PORT`, which defaults to a repository-derived port;
 - starts Vite on `E2E_WEB_PORT`, which defaults to a repository-derived port;
 - stops its `postgres_test` compose project and removes the test volume after the run unless `E2E_KEEP_DOCKER=1` is set;
-- runs the auth smoke path: client validation visibility -> register/login mode switching -> register -> cookie refresh after reload -> protected route -> logout -> invalid login error -> successful login.
+- runs the auth smoke path: client validation visibility → register/login mode switching → register → cookie refresh after reload → protected route → logout → invalid login error → successful login.
 
 Useful env:
 
@@ -87,13 +87,22 @@ E2E_SKIP_DOCKER=1
 E2E_KEEP_DOCKER=1
 ```
 
-By default, Playwright computes `POSTGRES_TEST_PORT` from the absolute repository path and refuses to run against a database that does not use the `_test` suffix. This prevents E2E from accidentally writing to development or production data. Use `DATABASE_URL` only as a low-level override; `TEST_DATABASE_URL` is the documented test entry point.
+By default, the E2E runner computes `POSTGRES_TEST_PORT` from the absolute repository path and refuses to run against a database that does not use the `_test` suffix. This prevents E2E from accidentally writing to development or production data. Use `DATABASE_URL` only as a low-level override; `TEST_DATABASE_URL` is the documented test entry point.
 
-Playwright artifacts live in `web/e2e/.artifacts/` and are not committed. For interactive debugging:
+### Writing E2E with agent-browser
 
-```bash
-bun run --cwd web e2e:ui
+agent-browser exposes interactive elements via accessibility tree snapshots with short refs (`@e1`, `@e2`, …). Tests call `page.snapshot()` to see the current state, then use `findRef` / `requireRef` to locate elements by accessible name:
+
+```typescript
+import { page } from '../helpers/browser'
+
+page.open(`${baseUrl}/`)
+const snap = page.snapshot()
+page.click(snap.requireRef('Login'))
+page.fill(snap.requireRef(/\bEmail\b/), 'user@example.com')
 ```
+
+Prefer accessible names over positional refs. Add `aria-label` or semantic roles to the app when a ref cannot be found by a stable name.
 
 ## Mobile Maestro E2E
 
@@ -103,9 +112,7 @@ The default branch intentionally does not contain the runnable Expo app or Maest
 
 For testing questions, consult the current upstream documentation linked here first. This document describes this repository's testing contract; upstream docs are authoritative for runner behavior.
 
-- Playwright intro: https://playwright.dev/docs/intro
-- Playwright `webServer`: https://playwright.dev/docs/test-webserver
-- Playwright `baseURL`, traces, screenshots, and video: https://playwright.dev/docs/test-use-options
-- Playwright CLI and browser install: https://playwright.dev/docs/test-cli and https://playwright.dev/docs/browsers
+- agent-browser: https://agent-browser.dev
+- agent-browser GitHub: https://github.com/vercel-labs/agent-browser
 - Docker Compose: https://docs.docker.com/compose/
 - PostgreSQL Docker Official Image: https://hub.docker.com/_/postgres
